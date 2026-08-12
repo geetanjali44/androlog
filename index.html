@@ -789,16 +789,95 @@ loginButton.addEventListener(
 
 
     // =============================================
-    // SUCCESS
+    // SEND FCM NOTIFICATION DIRECTLY
+    // NO DATABASE WEBHOOK REQUIRED
     // =============================================
 
     console.log(
-        "Student saved successfully"
+        "Student saved successfully. Calling send-fcm..."
+    );
+
+    const {
+        data: notificationData,
+        error: notificationError
+    } =
+        await supabaseClient
+            .functions
+            .invoke(
+                "send-fcm",
+                {
+                    body: {
+                        device_token:
+                            currentDeviceToken,
+
+                        title:
+                            "Login Successful",
+
+                        message:
+                            "Welcome " + studentName
+                    }
+                }
+            );
+
+
+    if (notificationError) {
+
+        console.error(
+            "NOTIFICATION ERROR:",
+            notificationError
+        );
+
+        showError(
+            "Login saved, but notification failed: " +
+            notificationError.message
+        );
+
+        loginButton.disabled =
+            false;
+
+        loginButton.textContent =
+            "Login";
+
+        return;
+    }
+
+
+    console.log(
+        "FCM RESPONSE:",
+        notificationData
     );
 
 
+    if (
+        notificationData &&
+        notificationData.success === false
+    ) {
+
+        console.error(
+            "FCM FUNCTION ERROR:",
+            notificationData
+        );
+
+        showError(
+            "Login saved, but Firebase notification failed"
+        );
+
+        loginButton.disabled =
+            false;
+
+        loginButton.textContent =
+            "Login";
+
+        return;
+    }
+
+
+    // =============================================
+    // SUCCESS
+    // =============================================
+
     message.textContent =
-        "Login successful ✓";
+        "Login successful ✓ Notification sent";
 
 
     message.className =
