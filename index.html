@@ -721,97 +721,122 @@ loginButton.addEventListener(
 
         try {
 
-
-            console.log(
-                "Saving:",
-                {
-                    studentName,
-                    studentId,
-                    deviceToken:
-                        currentDeviceToken
-                }
-            );
-
-
-            const { error } =
-                await supabaseClient
-                    .from(
-                        "student_devices"
-                    )
-                    .insert({
-                        student_name:
-                            studentName,
-
-                        student_id:
-                            studentId,
-
-                        device_token:
-                            currentDeviceToken
-                    });
-
-
-            if (error) {
-
-
-                console.error(
-                    "SUPABASE ERROR:",
-                    error
-                );
-
-
-                showError(
-                    error.message
-                );
-
-
-                loginButton.disabled =
-                    false;
-
-
-                loginButton.textContent =
-                    "Login";
-
-
-                return;
-            }
-
-
-            message.textContent =
-                "Login successful ✓";
-
-
-            message.className =
-                "success";
-
-
-            loginButton.textContent =
-                "Logged In ✓";
-
-
-        } catch(error) {
-
-
-            console.error(
-                error
-            );
-
-
-            showError(
-                "Unable to connect to Supabase"
-            );
-
-
-            loginButton.disabled =
-                false;
-
-
-            loginButton.textContent =
-                "Login";
+    console.log(
+        "Saving:",
+        {
+            studentName,
+            studentId,
+            deviceToken:
+                currentDeviceToken
         }
+    );
+
+
+    // =============================================
+    // SAVE TO SUPABASE
+    // =============================================
+
+    const { error } =
+        await supabaseClient
+            .from(
+                "student_devices"
+            )
+            .insert({
+                student_name:
+                    studentName,
+
+                student_id:
+                    studentId,
+
+                device_token:
+                    currentDeviceToken,
+
+                notification_title:
+                    "Login Successful",
+
+                notification_body:
+                    "Welcome " + studentName
+            });
+
+
+    // =============================================
+    // SUPABASE ERROR
+    // =============================================
+
+    if (error) {
+
+        console.error(
+            "SUPABASE ERROR:",
+            error
+        );
+
+
+        showError(
+            error.message
+        );
+
+
+        loginButton.disabled =
+            false;
+
+
+        loginButton.textContent =
+            "Login";
+
+
+        return;
+    }
+
+
+    // =============================================
+    // SUCCESS
+    // =============================================
+
+    console.log(
+        "Student saved successfully"
+    );
+
+
+    message.textContent =
+        "Login successful ✓";
+
+
+    message.className =
+        "success";
+
+
+    loginButton.textContent =
+        "Logged In ✓";
+
+
+    loginButton.disabled =
+        true;
+
+
+} catch(error) {
+
+
+    console.error(
+        "LOGIN ERROR:",
+        error
+    );
+
+
+    showError(
+        "Unable to connect to Supabase"
+    );
+
+
+    loginButton.disabled =
+        false;
+
+
+    loginButton.textContent =
+        "Login";
+}
 
     }
 );
-
 
 // =====================================================
 // ERROR
