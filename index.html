@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Student Login</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f6f8;
+
+            min-height: 100vh;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            padding: 20px;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 390px;
+
+            background: #ffffff;
+
+            border-radius: 20px;
+
+            padding: 28px 24px;
+
+            box-shadow:
+                0 8px 30px rgba(0,0,0,0.08);
+        }
+
+        /* DEVICE STATUS */
+
+        .device-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            gap: 9px;
+
+            padding: 12px;
+
+            margin-bottom: 28px;
+
+            border-radius: 12px;
+
+            font-size: 14px;
+            font-weight: 600;
+
+            transition: all .3s ease;
+        }
+
+        .device-status.connecting {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
+        .device-status.connected {
+            background: #ecfdf3;
+            color: #15803d;
+        }
+
+        .device-status.failed {
+            background: #fef2f2;
+            color: #dc2626;
+        }
+
+        .status-dot {
+            width: 9px;
+            height: 9px;
+
+            border-radius: 50%;
+
+            background: #9ca3af;
+        }
+
+        .connecting .status-dot {
+            animation: loadingPulse 1.2s infinite;
+        }
+
+        .connected .status-dot {
+            background: #22c55e;
+
+            animation: connectedPulse 1.5s infinite;
+        }
+
+        .failed .status-dot {
+            background: #ef4444;
+        }
+
+        @keyframes loadingPulse {
+            0%, 100% {
+                opacity: .35;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        @keyframes connectedPulse {
+            0% {
+                box-shadow:
+                    0 0 0 0 rgba(34,197,94,.4);
+            }
+
+            70% {
+                box-shadow:
+                    0 0 0 8px rgba(34,197,94,0);
+            }
+
+            100% {
+                box-shadow:
+                    0 0 0 0 rgba(34,197,94,0);
+            }
+        }
+
+        h2 {
+            text-align: center;
+
+            margin-bottom: 8px;
+
+            font-size: 24px;
+
+            color: #111827;
+        }
+
+        .subtitle {
+            text-align: center;
+
+            font-size: 14px;
+
+            color: #6b7280;
+
+            margin-bottom: 28px;
+        }
+
+        .field {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+
+            margin-bottom: 7px;
+
+            font-size: 13px;
+            font-weight: 600;
+
+            color: #374151;
+        }
+
+        input {
+            width: 100%;
+            height: 50px;
+
+            padding: 0 14px;
+
+            border: 1px solid #d1d5db;
+
+            border-radius: 12px;
+
+            outline: none;
+
+            font-size: 15px;
+
+            background: #ffffff;
+        }
+
+        input:focus {
+            border-color: #111827;
+        }
+
+        button {
+            width: 100%;
+            height: 52px;
+
+            margin-top: 5px;
+
+            border: none;
+
+            border-radius: 13px;
+
+            background: #111827;
+
+            color: #ffffff;
+
+            font-size: 16px;
+            font-weight: 600;
+
+            cursor: pointer;
+
+            transition: .2s;
+        }
+
+        button:hover {
+            opacity: .92;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        #message {
+            min-height: 20px;
+
+            margin-top: 17px;
+
+            text-align: center;
+
+            font-size: 14px;
+        }
+
+        .success {
+            color: #16a34a;
+        }
+
+        .error {
+            color: #dc2626;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="card">
+
+    <!-- DEVICE CONNECTION STATUS -->
+
+    <div
+        class="device-status connecting"
+        id="deviceStatus"
+    >
+
+        <span class="status-dot"></span>
+
+        <span id="deviceStatusText">
+            Connecting device...
+        </span>
+
+    </div>
+
+
+    <h2>
+        Student Login
+    </h2>
+
+    <div class="subtitle">
+        Enter your student information
+    </div>
+
+
+    <!-- STUDENT NAME -->
+
+    <div class="field">
+
+        <label>
+            Student Name
+        </label>
+
+        <input
+            type="text"
+            id="studentName"
+            placeholder="Enter student name"
+            autocomplete="off"
+        >
+
+    </div>
+
+
+    <!-- STUDENT ID -->
+
+    <div class="field">
+
+        <label>
+            Student ID
+        </label>
+
+        <input
+            type="text"
+            id="studentId"
+            placeholder="Enter student ID"
+            autocomplete="off"
+        >
+
+    </div>
+
+
+    <!-- LOGIN BUTTON -->
+
+    <button id="loginButton">
+        Login
+    </button>
+
+
+    <div id="message"></div>
+
+</div>
+
+
+<script>
+
+    // ==========================================================
+    // SUPABASE CONFIG
+    // ==========================================================
+
+    const SUPABASE_URL =
+        "https://zecfqrqylsmznjjkwxmj.supabase.co";
+
+    const SUPABASE_KEY =
+        "sb_publishable_PLoSTZhrlkkMMFLgIQ4lrA_HCAhKXPL";
+
+
+    const supabaseClient =
+        supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_KEY
+        );
+
+
+    // ==========================================================
+    // HTML ELEMENTS
+    // ==========================================================
+
+    const studentNameInput =
+        document.getElementById(
+            "studentName"
+        );
+
+
+    const studentIdInput =
+        document.getElementById(
+            "studentId"
+        );
+
+
+    const loginButton =
+        document.getElementById(
+            "loginButton"
+        );
+
+
+    const message =
+        document.getElementById(
+            "message"
+        );
+
+
+    const deviceStatus =
+        document.getElementById(
+            "deviceStatus"
+        );
+
+
+    const deviceStatusText =
+        document.getElementById(
+            "deviceStatusText"
+        );
+
+
+    // ==========================================================
+    // HIDDEN DEVICE TOKEN
+    // ==========================================================
+
+    // The user NEVER sees this token.
+
+    let currentDeviceToken = "";
+
+
+    // ==========================================================
+    // DEVICE CONNECTED
+    // ==========================================================
+
+    function deviceConnected(token) {
+
+        if (!token) {
+            return;
+        }
+
+
+        currentDeviceToken =
+            token;
+
+
+        console.log(
+            "Device connected successfully"
+        );
+
+
+        deviceStatus.className =
+            "device-status connected";
+
+
+        deviceStatusText.textContent =
+            "Device connected ✓";
+    }
+
+
+    // ==========================================================
+    // DEVICE CONNECTING
+    // ==========================================================
+
+    function deviceConnecting() {
+
+        deviceStatus.className =
+            "device-status connecting";
+
+
+        deviceStatusText.textContent =
+            "Connecting device...";
+    }
+
+
+    // ==========================================================
+    // DEVICE FAILED
+    // ==========================================================
+
+    function deviceFailed() {
+
+        deviceStatus.className =
+            "device-status failed";
+
+
+        deviceStatusText.textContent =
+            "Device not connected";
+    }
+
+
+    // ==========================================================
+    // ANDROID CALLS THIS FUNCTION
+    // ==========================================================
+
+    window.receiveDeviceToken =
+        function(token) {
+
+            console.log(
+                "Android token received"
+            );
+
+
+            if (!token) {
+
+                deviceFailed();
+
+                return;
+            }
+
+
+            deviceConnected(token);
+        };
+
+
+    // ==========================================================
+    // CHECK ANDROID WEBVIEW BRIDGE
+    // ==========================================================
+
+    function detectAndroidDevice() {
+
+        deviceConnecting();
+
+
+        try {
+
+            if (
+                window.Android &&
+                typeof window.Android.getDeviceToken
+                    === "function"
+            ) {
+
+                const token =
+                    window.Android.getDeviceToken();
+
+
+                if (token) {
+
+                    deviceConnected(token);
+
+                    return;
+                }
+
+            }
+
+        } catch(error) {
+
+            console.log(
+                "Android bridge error:",
+                error
+            );
+        }
+
+
+        // Android FCM token can arrive later.
+        // We wait instead of failing immediately.
+
+        setTimeout(function() {
+
+            if (!currentDeviceToken) {
+
+                deviceStatus.className =
+                    "device-status connecting";
+
+
+                deviceStatusText.textContent =
+                    "Waiting for device connection";
+
+            }
+
+        }, 2500);
+    }
+
+
+    // ==========================================================
+    // LOGIN BUTTON
+    // ==========================================================
+
+    loginButton.addEventListener(
+        "click",
+
+        async function() {
+
+            // Remove old message
+
+            message.textContent = "";
+
+            message.className = "";
+
+
+            // GET VALUES
+
+            const studentName =
+                studentNameInput.value.trim();
+
+
+            const studentId =
+                studentIdInput.value.trim();
+
+
+            // ==================================================
+            // NAME CHECK
+            // ==================================================
+
+            if (!studentName) {
+
+                showError(
+                    "Please enter student name"
+                );
+
+
+                studentNameInput.focus();
+
+                return;
+            }
+
+
+            // ==================================================
+            // STUDENT ID CHECK
+            // ==================================================
+
+            if (!studentId) {
+
+                showError(
+                    "Please enter student ID"
+                );
+
+
+                studentIdInput.focus();
+
+                return;
+            }
+
+
+            // ==================================================
+            // DEVICE CHECK
+            // ==================================================
+
+            if (!currentDeviceToken) {
+
+                showError(
+                    "Device is not connected yet"
+                );
+
+                return;
+            }
+
+
+            // ==================================================
+            // LOGIN LOADING
+            // ==================================================
+
+            loginButton.disabled = true;
+
+
+            loginButton.textContent =
+                "Logging in...";
+
+
+            try {
+
+                // ==================================================
+                // SAVE TO SUPABASE
+                // ==================================================
+
+                const {
+                    data,
+                    error
+                } =
+                    await supabaseClient
+                        .from(
+                            "student_devices"
+                        )
+                        .insert([
+                            {
+                                student_name:
+                                    studentName,
+
+                                student_id:
+                                    studentId,
+
+                                device_token:
+                                    currentDeviceToken
+                            }
+                        ])
+                        .select();
+
+
+                // ==================================================
+                // SUPABASE ERROR
+                // ==================================================
+
+                if (error) {
+
+                    console.error(
+                        "Supabase error:",
+                        error
+                    );
+
+
+                    showError(
+                        error.message
+                    );
+
+
+                    loginButton.disabled =
+                        false;
+
+
+                    loginButton.textContent =
+                        "Login";
+
+
+                    return;
+                }
+
+
+                // ==================================================
+                // SUCCESS
+                // ==================================================
+
+                console.log(
+                    "Student saved:",
+                    data
+                );
+
+
+                message.textContent =
+                    "Login successful ✓";
+
+
+                message.className =
+                    "success";
+
+
+                loginButton.textContent =
+                    "Logged In ✓";
+
+
+            } catch(error) {
+
+                console.error(
+                    "Login error:",
+                    error
+                );
+
+
+                showError(
+                    "Unable to connect to server"
+                );
+
+
+                loginButton.disabled =
+                    false;
+
+
+                loginButton.textContent =
+                    "Login";
+            }
+
+        }
+    );
+
+
+    // ==========================================================
+    // ERROR MESSAGE
+    // ==========================================================
+
+    function showError(text) {
+
+        message.textContent =
+            text;
+
+
+        message.className =
+            "error";
+    }
+
+
+    // ==========================================================
+    // PAGE LOAD
+    // ==========================================================
+
+    document.addEventListener(
+        "DOMContentLoaded",
+
+        function() {
+
+            detectAndroidDevice();
+
+        }
+    );
+
+</script>
+
+</body>
+</html>
